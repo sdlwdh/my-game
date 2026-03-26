@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数字炸弹 💣</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 8px #4662F9; }
+      50% { box-shadow: 0 0 16px #4662F9; }
+    }
+    /* 🔥 终极烈焰红炸弹霓虹动画 */
+    @keyframes bomb-neon-pulse {
+      0% { box-shadow: 0 0 15px #ff0000, 0 0 30px #ff0000, 0 0 45px #ff0000; background: #111827; }
+      50% { box-shadow: 0 0 25px #ff2222, 0 0 50px #ff2222, 0 0 75px #ff2222; background: #ff0000; }
+      100% { box-shadow: 0 0 15px #ff0000, 0 0 30px #ff0000, 0 0 45px #ff0000; background: #111827; }
+    }
+    .shake { animation: shake 0.5s ease-in-out; }
+    .number-btn {
+      transition: all 0.25s ease;
+      background: #1a1c2e;
+      color: #e2e8f0;
+      border: 1px solid #2d2f48;
+      opacity: 1 !important; /* 基础状态不透明 */
+    }
+    .number-btn:hover:not(:disabled):not(.game-over) {
+      transform: scale(1.08);
+      background: #252842;
+      animation: glow 1.2s infinite alternate;
+    }
+    .selected {
+      background: #10b981 !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 10px #10b981;
+      opacity: 1 !important; /* 已选中按键也不透明 */
+    }
+    /* 🔥 烈焰红炸弹样式 - 强制不透明 */
+    .bomb {
+      color: #ffffff !important;
+      font-weight: 900 !important;
+      animation: bomb-neon-pulse 0.7s infinite alternate !important;
+      border: 2px solid #fff !important;
+      text-shadow: 0 0 5px #fff, 0 0 15px #ff0000;
+      font-size: 1.2rem !important;
+      opacity: 1 !important; /* 炸弹按键强制不透明 */
+    }
+    /* 仅不可选按键加透明效果 */
+    .number-btn.disabled-btn {
+      opacity: 0.4 !important;
+      cursor: not-allowed;
+    }
+    /* 🚀 作弊窗口样式 */
+    .cheat-panel {
+      position: relative;
+      margin-top: 50px;
+      width: 300px;
+      height: 150px;
+      border: 3px solid #000;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+    }
+    .cheat-title {
+      color: #ff0000;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .cheat-input-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .cheat-input {
+      width: 80px;
+      padding: 8px;
+      text-align: center;
+      font-size: 16px;
+      border: 2px solid #ccc;
+      border-radius: 4px;
+    }
+    .cheat-btn {
+      padding: 8px 16px;
+      background: #ff0000;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.2s;
+    }
+    .cheat-btn:hover {
+      background: #cc0000;
+    }
+    .cheat-tip {
+      font-size: 12px;
+      color: #666;
+    }
+  </style>
+</head>
+<body class="bg-[#0f111a] min-h-screen flex flex-col items-center justify-center p-4">
+  <!-- 主游戏容器 -->
+  <div class="game-container bg-[#161825] rounded-2xl shadow-2xl shadow-black/50 p-6 w-full max-w-4xl flex flex-col gap-5 border border-[#2a2d3f]">
+    <h1 class="text-3xl md:text-4xl font-bold text-[#e2e8f0] tracking-tight flex items-center bg-[#11131f] p-3 rounded-xl">
+      <span class="text-red-500 mr-2">💣</span> 数字炸弹游戏
+    </h1>
+    
+    <div class="range-info bg-[#1d1f35] rounded-xl p-5 text-base md:text-lg border border-[#3b82f6] shadow-md shadow-blue-500/10">
+      <i class="fas fa-info-circle mr-3 text-blue-300 text-lg"></i>
+      <span class="text-[#f1f5f9] font-medium">游戏范围:</span> 
+      <span id="rangeDisplay" class="font-bold text-[#38bdf8] text-lg md:text-xl ml-2">1 - 100</span>
+    </div>
+
+    <div class="main-content flex flex-col lg:flex-row gap-6 flex-grow">
+      <div class="number-panel grid grid-cols-10 gap-2 p-4 bg-[#1a1c2e] rounded-xl flex-grow relative border border-[#2d2f48]" style="aspect-ratio: 1/1; max-height: min(600px, 80vh);">
+      </div>
+
+      <div class="right-controls flex flex-col gap-5 w-full lg:w-52 flex-shrink-0">
+        <button id="resetBtn" class="reset bg-red-600 hover:bg-red-500 text-white font-bold py-4 px-4 rounded-xl transition-all duration-300 shadow-lg hover:shadow-red-500/30">
+          <i class="fas fa-redo mr-2"></i>重新开始
+        </button>
+
+        <div id="message" class="message bg-[#1d1f35] rounded-xl p-4 text-center text-gray-300 font-medium text-sm md:text-base flex-grow flex items-center justify-center border border-[#2d2f48]">
+          <i class="fas fa-question-circle mr-2 text-blue-400"></i>点击数字猜炸弹位置
+        </div>
+
+        <div class="guess-history bg-[#1d1f35] rounded-xl p-4 border border-[#2d2f48]">
+          <h3 class="font-bold text-[#e2e8f0] mb-3 text-sm md:text-base flex items-center">
+            <i class="fas fa-history mr-2 text-purple-400"></i>猜测记录
+          </h3>
+          <div id="historyList" class="text-[#cbd5e1] text-xs md:text-sm max-h-36 overflow-y-auto">
+            暂无记录
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="game-stats mt-2 grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+      <div class="bg-[#1d1f35] p-3 rounded-xl border border-[#2d2f48]">
+        <div class="text-xs text-gray-400">剩余数字</div>
+        <div id="remainingCount" class="font-bold text-blue-400 text-lg">100</div>
+      </div>
+      <div class="bg-[#1d1f35] p-3 rounded-xl border border-[#2d2f48]">
+        <div class="text-xs text-gray-400">最小值</div>
+        <div id="minValue" class="font-bold text-green-400 text-lg">1</div>
+      </div>
+      <div class="bg-[#1d1f35] p-3 rounded-xl border border-[#2d2f48]">
+        <div class="text-xs text-gray-400">最大值</div>
+        <div id="maxValue" class="font-bold text-yellow-400 text-lg">100</div>
+      </div>
+      <div class="bg-[#1d1f35] p-3 rounded-xl border border-[#2d2f48]">
+        <div class="text-xs text-gray-400">猜测次数</div>
+        <div id="guessCount" class="font-bold text-purple-400 text-lg">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🚀 作弊窗口 -->
+  <div class="cheat-panel">
+    <div class="cheat-title">作弊窗口</div>
+    <div class="cheat-input-group">
+      <span>当前炸弹：</span>
+      <input type="number" id="cheatBombInput" class="cheat-input" min="1" max="100">
+      <button id="cheatUpdateBtn" class="cheat-btn">修改</button>
+    </div>
+    <div class="cheat-tip" id="cheatTip">仅可修改为当前可选范围的数字</div>
+  </div>
+
+  <script>
+    class NumberBombGame {
+      constructor() {
+        this.min = 1;
+        this.max = 100;
+        this.bombNumber = this.generateBomb();
+        this.guessedNumbers = new Set();
+        this.guessHistory = [];
+        this.gameOver = false;
+        this.init();
+        // 🚀 初始化作弊窗口
+        this.initCheatPanel();
+      }
+
+      generateBomb() {
+        return Math.floor(Math.random() * (this.max - this.min + 1)) + this.min;
+      }
+
+      init() {
+        this.gameOver = false;
+        this.renderNumberPanel();
+        this.updateRangeDisplay();
+        this.updateStats();
+        this.bindEvents();
+        this.updateButtonStates();
+      }
+
+      renderNumberPanel() {
+        const panel = document.querySelector('.number-panel');
+        panel.innerHTML = '';
+        for (let i = 1; i <= 100; i++) {
+          const btn = document.createElement('button');
+          btn.className = 'number-btn rounded-lg flex items-center justify-center text-xs sm:text-sm font-medium';
+          btn.textContent = i;
+          btn.dataset.number = i;
+          panel.appendChild(btn);
+        }
+      }
+
+      updateRangeDisplay() {
+        document.getElementById('rangeDisplay').textContent = `${this.min} - ${this.max}`;
+      }
+
+      updateStats() {
+        document.getElementById('remainingCount').textContent = this.max - this.min + 1 - this.guessedNumbers.size;
+        document.getElementById('minValue').textContent = this.min;
+        document.getElementById('maxValue').textContent = this.max;
+        // ✨ 核心修改：猜测次数直接取guessedNumbers的大小（包含炸弹）
+        document.getElementById('guessCount').textContent = this.guessedNumbers.size;
+        // 🚀 更新作弊窗口显示
+        this.updateCheatPanel();
+      }
+
+      updateHistory() {
+        const historyEl = document.getElementById('historyList');
+        if (this.guessHistory.length === 0) {
+          historyEl.innerHTML = '暂无记录';
+          return;
+        }
+        historyEl.innerHTML = this.guessHistory
+          .slice()
+          .reverse()
+          .map(record => 
+            `<div class="py-1.5 border-b border-[#2d2f48] last:border-0">
+              <span class="font-mono text-[#94a3b8]">${record.number}</span> 
+              <span class="${record.result === 'bomb' ? 'text-red-400' : record.result === 'higher' ? 'text-blue-400' : 'text-green-400'}">
+                (${record.result === 'higher' ? '太大' : record.result === 'lower' ? '太小' : '💥爆炸'})
+              </span>
+            </div>`
+          )
+          .join('');
+      }
+
+      bindEvents() {
+        document.querySelector('.number-panel').addEventListener('click', (e) => {
+          if (this.gameOver) return;
+          
+          if (e.target.classList.contains('number-btn') && !e.target.disabled) {
+            const number = parseInt(e.target.dataset.number);
+            if (!this.guessedNumbers.has(number)) {
+              this.makeGuess(number);
+            }
+          }
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+          this.reset();
+        });
+
+        // 🚀 绑定作弊按钮点击事件
+        document.getElementById('cheatUpdateBtn').addEventListener('click', () => {
+          this.updateBombNumber();
+        });
+        // 🚀 输入框按回车也能修改
+        document.getElementById('cheatBombInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            this.updateBombNumber();
+          }
+        });
+      }
+
+      makeGuess(number) {
+        if (this.gameOver) return;
+        
+        this.guessedNumbers.add(number);
+        const btn = document.querySelector(`.number-panel [data-number="${number}"]`);
+
+        if (number === this.bombNumber) {
+          btn.classList.add('bomb', 'shake');
+          btn.textContent = '💥'; 
+          this.gameOver = true;
+          // ✨ 新增：猜中炸弹也添加到历史记录
+          this.guessHistory.push({ number, result: 'bomb' });
+          this.endGame(true);
+          this.disableAllButtons();
+          // ✨ 新增：更新统计（包含炸弹次数）
+          this.updateStats();
+          this.updateHistory();
+        } else {
+          const result = number > this.bombNumber ? 'higher' : 'lower';
+          btn.classList.add('selected');
+          
+          if (result === 'higher') {
+            this.max = Math.min(this.max, number - 1);
+          } else {
+            this.min = Math.max(this.min, number + 1);
+          }
+          
+          this.guessHistory.push({ number, result });
+          this.updateMessage(result);
+          this.updateRangeDisplay();
+          this.updateStats();
+          this.updateHistory();
+          this.updateButtonStates();
+        }
+      }
+
+      disableAllButtons() {
+        const buttons = document.querySelectorAll('.number-panel .number-btn');
+        buttons.forEach(btn => {
+          btn.disabled = true;
+          // 仅非炸弹按键添加禁用样式
+          if (!btn.classList.contains('bomb')) {
+            btn.classList.add('disabled-btn');
+          }
+          btn.classList.remove('cursor-pointer');
+        });
+      }
+
+      updateMessage(result) {
+        const messageEl = document.getElementById('message');
+        if (result === 'higher') {
+          messageEl.className = 'message bg-[#202542] text-blue-400 rounded-xl p-4 text-center font-medium border border-[#303555]';
+          messageEl.innerHTML = `<i class="fas fa-arrow-down mr-2"></i>炸弹在更小的数字里`;
+        } else {
+          messageEl.className = 'message bg-[#1d332d] text-green-400 rounded-xl p-4 text-center font-medium border border-[#2d453f]';
+          messageEl.innerHTML = `<i class="fas fa-arrow-up mr-2"></i>炸弹在更大的数字里`;
+        }
+      }
+
+      endGame(isWin) {
+        const messageEl = document.getElementById('message');
+        if (isWin) {
+          messageEl.className = 'message bg-[#352025] text-red-400 rounded-xl p-4 text-center font-bold shake border border-[#45252f]';
+          messageEl.innerHTML = `<i class="fas fa-bomb mr-2"></i>💥 爆炸！游戏结束`;
+        } else {
+          messageEl.className = 'message bg-[#1d332d] text-green-400 rounded-xl p-4 text-center font-bold border border-[#2d453f]';
+          messageEl.innerHTML = `<i class="fas fa-trophy mr-2"></i>🎉 恭喜你赢了！`;
+        }
+      }
+
+      updateButtonStates() {
+        if (this.gameOver) return;
+        
+        const buttons = document.querySelectorAll('.number-panel .number-btn');
+        buttons.forEach(btn => {
+          const num = parseInt(btn.dataset.number);
+          const isInRange = num >= this.min && num <= this.max;
+          const isGuessed = this.guessedNumbers.has(num);
+          
+          if (isInRange && !isGuessed) {
+            // 可选按键：启用 + 移除禁用样式（不透明）
+            btn.disabled = false;
+            btn.classList.remove('disabled-btn');
+            btn.classList.add('cursor-pointer');
+          } else {
+            // 不可选按键：禁用 + 添加禁用样式（透明）
+            btn.disabled = true;
+            btn.classList.add('disabled-btn');
+            btn.classList.remove('cursor-pointer');
+          }
+        });
+      }
+
+      reset() {
+        this.min = 1;
+        this.max = 100;
+        this.bombNumber = this.generateBomb();
+        this.guessedNumbers.clear();
+        this.guessHistory = [];
+        this.gameOver = false;
+        this.init();
+        document.getElementById('message').className = 'message bg-[#1d1f35] rounded-xl p-4 text-center text-gray-300 font-medium border border-[#2d2f48]';
+        document.getElementById('message').innerHTML = '<i class="fas fa-question-circle mr-2 text-blue-400"></i>点击数字猜炸弹位置';
+        // 🚀 重置后更新作弊窗口
+        this.updateCheatPanel();
+      }
+
+      // 🚀 初始化作弊窗口
+      initCheatPanel() {
+        const cheatInput = document.getElementById('cheatBombInput');
+        // 设置输入框初始值为当前炸弹数字
+        cheatInput.value = this.bombNumber;
+        // 更新输入框的可选范围
+        cheatInput.min = this.min;
+        cheatInput.max = this.max;
+      }
+
+      // 🚀 更新作弊窗口显示
+      updateCheatPanel() {
+        const cheatInput = document.getElementById('cheatBombInput');
+        const cheatTip = document.getElementById('cheatTip');
+        // 更新输入框值和可选范围
+        cheatInput.value = this.bombNumber;
+        cheatInput.min = this.min;
+        cheatInput.max = this.max;
+        // 更新提示文字
+        cheatTip.textContent = `仅可修改为 ${this.min} - ${this.max} 之间的数字`;
+      }
+
+      // 🚀 修改炸弹数字逻辑
+      updateBombNumber() {
+        if (this.gameOver) {
+          alert('游戏已结束，请重新开始后再修改！');
+          return;
+        }
+        const cheatInput = document.getElementById('cheatBombInput');
+        const newBomb = parseInt(cheatInput.value);
+        
+        // 验证输入合法性
+        if (isNaN(newBomb)) {
+          alert('请输入有效的数字！');
+          cheatInput.value = this.bombNumber;
+          return;
+        }
+        if (newBomb < this.min || newBomb > this.max) {
+          alert(`只能修改为 ${this.min} - ${this.max} 之间的数字！`);
+          cheatInput.value = this.bombNumber;
+          return;
+        }
+        if (this.guessedNumbers.has(newBomb)) {
+          alert('该数字已被猜测过，不能设为炸弹！');
+          cheatInput.value = this.bombNumber;
+          return;
+        }
+
+        // 合法则更新炸弹数字
+        this.bombNumber = newBomb;
+        alert(`炸弹数字已修改为：${newBomb}`);
+        this.updateCheatPanel();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      new NumberBombGame();
+    });
+  </script>
+</body>
+</html>
