@@ -405,10 +405,11 @@
         cheatTip.textContent = `仅可修改为 ${this.min} - ${this.max} 之间的数字`;
       }
 
-      // 🚀 修改炸弹数字逻辑
+      // 🚀 修改炸弹数字逻辑（静默修改，无弹窗）
       updateBombNumber() {
         if (this.gameOver) {
-          alert('游戏已结束，请重新开始后再修改！');
+          // 游戏结束提示（可选：如果不需要任何提示，可删除这行）
+          // alert('游戏已结束，请重新开始后再修改！');
           return;
         }
         const cheatInput = document.getElementById('cheatBombInput');
@@ -416,24 +417,31 @@
         
         // 验证输入合法性
         if (isNaN(newBomb)) {
-          alert('请输入有效的数字！');
+          // 非法输入提示（可选：如果不需要任何提示，可删除这行）
+          // alert('请输入有效的数字！');
           cheatInput.value = this.bombNumber;
           return;
         }
         if (newBomb < this.min || newBomb > this.max) {
-          alert(`只能修改为 ${this.min} - ${this.max} 之间的数字！`);
+          // 超出范围提示（可选：如果不需要任何提示，可删除这行）
+          // alert(`只能修改为 ${this.min} - ${this.max} 之间的数字！`);
           cheatInput.value = this.bombNumber;
           return;
         }
         if (this.guessedNumbers.has(newBomb)) {
-          alert('该数字已被猜测过，不能设为炸弹！');
+          // 已猜测提示（可选：如果不需要任何提示，可删除这行）
+          // alert('该数字已被猜测过，不能设为炸弹！');
           cheatInput.value = this.bombNumber;
           return;
         }
 
-        // 合法则更新炸弹数字
+        // 合法则静默更新炸弹数字
         this.bombNumber = newBomb;
-        alert(`炸弹数字已修改为：${newBomb}`);
+        // 移除成功提示弹窗
+        // alert(`炸弹数字已修改为：${newBomb}`);
+        
+        // 输入框失去焦点，提升体验
+        cheatInput.blur();
         this.updateCheatPanel();
       }
     }
